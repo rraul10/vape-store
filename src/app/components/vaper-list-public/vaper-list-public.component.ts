@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SupabaseService } from '../../supabase.service';
@@ -119,6 +119,7 @@ export interface Producto {
                           [class.stock-low]="c.stock === 1">
                       {{ c.stock }} {{ c.stock === 1 ? 'ud.' : 'uds.' }}
                     </span>
+                    <span class="ultimas" *ngIf="c.stock <= 2">¡Últimas!</span>
                   </div>
                   <a class="wa-btn"
                     [href]="pedirLink(producto, c)"
@@ -133,16 +134,62 @@ export interface Producto {
           </div>
         </div>
 
+        <!-- Cargando -->
+        <div class="empty" *ngIf="cargando">
+          <span>💨</span>
+          <p>Cargando catálogo...</p>
+        </div>
+
+        <!-- Error -->
+        <div class="empty" *ngIf="!cargando && error && productos.length === 0">
+          <span>⚠️</span>
+          <p>No hemos podido cargar el catálogo. Revisa tu conexión e inténtalo de nuevo.</p>
+          <button class="retry-btn" (click)="cargar()">Reintentar</button>
+        </div>
+
         <!-- Empty -->
-        <div class="empty" *ngIf="productosFiltrados.length === 0">
+        <div class="empty" *ngIf="!cargando && !error && productosFiltrados.length === 0">
           <span>🔍</span>
           <p>No hay productos que coincidan con tu búsqueda</p>
         </div>
+
+        <!-- Aviso legal -->
+        <p class="aviso">
+          🔞 Venta exclusiva a mayores de 18 años. Los productos con nicotina crean adicción.
+        </p>
 
       </div>
     </div>
   `,
   styles: [`
+    .ultimas {
+      margin-left: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fb923c;
+      letter-spacing: 0.02em;
+    }
+    .retry-btn {
+      margin-top: 1rem;
+      padding: 0.6rem 1.4rem;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+      color: white;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .aviso {
+      margin-top: 2rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.4);
+      line-height: 1.5;
+    }
+
     .updated {
       margin-top: 0.5rem;
       font-size: 0.8rem;
@@ -587,7 +634,7 @@ export interface Producto {
     }
   `]
 })
-export class VaperListPublicComponent implements OnInit {
+export class VaperListPublicComponent implements OnInit, OnDestroy {
   /** Número de WhatsApp del negocio, en formato internacional sin '+' ni espacios. */
   private readonly whatsappNumero = '34640635155';
 
@@ -595,6 +642,9 @@ export class VaperListPublicComponent implements OnInit {
   busqueda = '';
   productos: Producto[] = [];
   cargando = true;
+  error = false;
+  private refrescoId?: ReturnType<typeof setInterval>;
+  private readonly refrescoMs = 60_000;
 
   filtros = [
     { label: 'Todos',                       value: 'all',      icon: '📦' },
@@ -605,10 +655,32 @@ export class VaperListPublicComponent implements OnInit {
   constructor(private supabaseService: SupabaseService) {}
 
   async ngOnInit(): Promise<void> {
-    this.cargando = true;
-    const data = await this.supabaseService.getProductos();
+    await this.cargar();
+    // Refresco automático cada 60 s, sin spinner
+    this.refrescoId = setInterval(() => this.cargar(true), this.refrescoMs);
+  }
 
-    this.productos = (data ?? []).map((p: any) => ({
+  ngOnDestroy(): void {
+    if (this.refrescoId) clearInterval(this.refrescoId);
+  }
+
+  async cargar(silencioso = false): Promise<void> {
+    if (!silencioso) {
+      this.cargando = true;
+      this.error = false;
+    }
+
+    const { data, error } = await this.supabaseService.cargarProductos();
+
+    if (error || !data) {
+      // En un refresco silencioso conservamos lo que ya se veía
+      if (!silencioso || this.productos.length === 0) this.error = true;
+      this.cargando = false;
+      return;
+    }
+
+    this.error = false;
+    this.productos = data.map((p: any) => ({
       id: p.id,
       nombre: p.nombre,
       precioEur: p.precio_eur,

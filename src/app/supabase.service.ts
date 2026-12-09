@@ -14,6 +14,15 @@ export class SupabaseService {
     return this.client;
   }
 
+  /** Devuelve datos y error por separado (lo usa el catálogo público). */
+  async cargarProductos() {
+    const { data, error } = await this.client
+      .from('productos')
+      .select('id, nombre, precio_eur, tipo, color, emoji, imagen, orden, combos(id, sabores, stock, updated_at)')
+      .order('orden', { ascending: true });
+    return { data, error };
+  }
+
   async getProductos() {
     const { data, error } = await this.client
       .from('productos')
