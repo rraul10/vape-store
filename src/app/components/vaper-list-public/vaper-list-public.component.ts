@@ -43,9 +43,13 @@ export interface Producto {
           </div>
           <h1>Stock Vapers</h1>
           <p class="updated" *ngIf="ultimaActualizacion">
-            🕒 Última actualización: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm' }}
+            <span class="live-dot"></span>
+            Última actualización: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm' }}
           </p>
         </header>
+
+        <!-- Barra fija: buscador + filtros -->
+        <div class="toolbar">
 
         <!-- Buscador -->
         <div class="search-wrap">
@@ -71,12 +75,14 @@ export interface Producto {
           </button>
         </div>
 
+        </div>
+
         <!-- Contador -->
         <p class="count">{{ productosFiltrados.length }} producto{{ productosFiltrados.length !== 1 ? 's' : '' }}</p>
 
         <!-- Cards -->
         <div class="grid">
-          <div class="card" *ngFor="let producto of productosFiltrados">
+          <div class="card" *ngFor="let producto of productosFiltrados; trackBy: trackProducto">
 
             <!-- Imagen -->
             <div class="card-img" [style.background]="producto.color">
@@ -110,23 +116,28 @@ export interface Producto {
 
               <p class="flavors-label">🌈 Combos disponibles</p>
               <ul class="flavors">
-                <li *ngFor="let c of producto.combos">
-                  <div class="sabor-info">
-                    <span class="sabor-nombre">{{ c.sabores.join(' + ') }}</span>
-                    <span class="sabor-stock"
-                          [class.stock-ok]="c.stock > 2"
-                          [class.stock-warn]="c.stock === 2"
-                          [class.stock-low]="c.stock === 1">
-                      {{ c.stock }} {{ c.stock === 1 ? 'ud.' : 'uds.' }}
-                    </span>
-                    <span class="ultimas" *ngIf="c.stock <= 2">¡Últimas!</span>
+                <li *ngFor="let c of producto.combos; let i = index; trackBy: trackCombo"
+                    [style.animation-delay]="(i * 50) + 'ms'">
+                  <div class="combo-flavors">
+                    <span class="flavor-pill" *ngFor="let sabor of c.sabores">{{ sabor }}</span>
                   </div>
-                  <a class="wa-btn"
-                    [href]="pedirLink(producto, c)"
-                    target="_blank"
-                    rel="noopener">
-                    Pedir →
-                  </a>
+                  <div class="combo-foot">
+                    <div class="stock-wrap">
+                      <span class="sabor-stock"
+                            [class.stock-ok]="c.stock > 2"
+                            [class.stock-warn]="c.stock === 2"
+                            [class.stock-low]="c.stock === 1">
+                        {{ c.stock }} {{ c.stock === 1 ? 'ud.' : 'uds.' }}
+                      </span>
+                      <span class="ultimas" *ngIf="c.stock <= 2">¡Últimas!</span>
+                    </div>
+                    <a class="wa-btn"
+                      [href]="pedirLink(producto, c)"
+                      target="_blank"
+                      rel="noopener">
+                      💬 Pedir
+                    </a>
+                  </div>
                 </li>
               </ul>
 
@@ -135,9 +146,16 @@ export interface Producto {
         </div>
 
         <!-- Cargando -->
-        <div class="empty" *ngIf="cargando">
-          <span>💨</span>
-          <p>Cargando catálogo...</p>
+        <div class="grid" *ngIf="cargando">
+          <div class="card skeleton" *ngFor="let n of [1, 2]">
+            <div class="sk-img"></div>
+            <div class="sk-body">
+              <div class="sk-line w60"></div>
+              <div class="sk-line"></div>
+              <div class="sk-line"></div>
+              <div class="sk-line w80"></div>
+            </div>
+          </div>
         </div>
 
         <!-- Error -->
@@ -191,10 +209,97 @@ export interface Producto {
     }
 
     .updated {
-      margin-top: 0.5rem;
-      font-size: 0.8rem;
-      color: rgba(255, 255, 255, 0.55);
+      display: inline-flex;
+      align-items: center;
+      margin-top: 0.9rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 50px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.65);
       letter-spacing: 0.02em;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      margin-right: 0.5rem;
+      border-radius: 50%;
+      background: var(--mint);
+      animation: ping 2s infinite;
+    }
+    @keyframes ping {
+      0%   { box-shadow: 0 0 0 0 rgba(45,212,167,0.6); }
+      70%  { box-shadow: 0 0 0 7px rgba(45,212,167,0); }
+      100% { box-shadow: 0 0 0 0 rgba(45,212,167,0); }
+    }
+
+    /* Barra fija de búsqueda + filtros */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      margin: 0 -1rem;
+      padding: 0.75rem 1rem 0.25rem;
+      background: linear-gradient(180deg, rgba(10,9,19,0.96) 75%, rgba(10,9,19,0));
+      backdrop-filter: blur(10px);
+    }
+
+    /* Combos: sabores en píldoras */
+    .combo-flavors { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .flavor-pill {
+      padding: 0.3rem 0.7rem;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.9);
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .combo-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .stock-wrap { display: flex; align-items: center; gap: 0.4rem; }
+
+    /* Animaciones de entrada */
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card { animation: rise 0.5s ease both; }
+    .flavors li { animation: rise 0.45s ease both; }
+
+    /* Carga (skeleton) */
+    .skeleton { pointer-events: none; }
+    .sk-img, .sk-line {
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+    .sk-img  { height: 220px; }
+    .sk-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 0.8rem; }
+    .sk-line { height: 18px; border-radius: 8px; }
+    .sk-line.w60 { width: 60%; height: 24px; }
+    .sk-line.w80 { width: 80%; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* Escritorio: dos columnas */
+    @media (min-width: 900px) {
+      .content { max-width: 1040px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+      .toolbar { margin: 0; padding-left: 0; padding-right: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bubble, .logo, .logo-wrap::before, .card, .flavors li, .live-dot, .sk-img, .sk-line {
+        animation: none !important;
+      }
     }
 
     /* ── Reset ── */
@@ -222,7 +327,7 @@ export interface Producto {
         radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139,92,246,0.16), transparent),
         linear-gradient(180deg, var(--ink-950), var(--ink-900));
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      overflow-x: hidden;
+      overflow-x: clip;
       position: relative;
       padding-bottom: 3rem;
     }
@@ -555,10 +660,10 @@ export interface Producto {
     }
     .flavors li {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0.65rem 0.9rem;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.7rem;
+      padding: 0.8rem 0.9rem;
       border-left: 3px solid transparent;
       border-image: linear-gradient(180deg, var(--violet), var(--magenta)) 1;
       background: rgba(255,255,255,0.025);
@@ -706,6 +811,9 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     const max = Math.max(0, ...fechas);
     return max ? new Date(max) : null;
   }
+
+  trackProducto(_: number, p: Producto): number { return p.id; }
+  trackCombo(_: number, c: Combo): number { return c.id; }
 
   stockTotal(producto: Producto): number {
     return producto.combos.reduce((acc, c) => acc + c.stock, 0);
