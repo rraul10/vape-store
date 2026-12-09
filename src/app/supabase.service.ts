@@ -17,7 +17,7 @@ export class SupabaseService {
   async getProductos() {
     const { data, error } = await this.client
       .from('productos')
-      .select('id, nombre, precio_eur, tipo, color, emoji, imagen, orden, combos(id, sabores, stock)')
+      .select('id, nombre, precio_eur, tipo, color, emoji, imagen, orden, combos(id, sabores, stock, updated_at)')
       .order('orden', { ascending: true });
 
     if (error) {

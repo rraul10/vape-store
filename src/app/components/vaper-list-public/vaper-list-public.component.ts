@@ -7,6 +7,7 @@ export interface Combo {
   id: number;
   sabores: string[];
   stock: number;
+  updatedAt?: string;
 }
 
 export interface Producto {
@@ -41,6 +42,9 @@ export interface Producto {
             <div class="logo">💨</div>
           </div>
           <h1>Stock Vapers</h1>
+          <p class="updated" *ngIf="ultimaActualizacion">
+            🕒 Última actualización: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm' }}
+          </p>
         </header>
 
         <!-- Buscador -->
@@ -139,6 +143,13 @@ export interface Producto {
     </div>
   `,
   styles: [`
+    .updated {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.55);
+      letter-spacing: 0.02em;
+    }
+
     /* ── Reset ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -608,11 +619,20 @@ export class VaperListPublicComponent implements OnInit {
       combos: (p.combos ?? []).map((c: any) => ({
         id: c.id,
         sabores: c.sabores,
-        stock: c.stock
+        stock: c.stock,
+        updatedAt: c.updated_at
       }))
     }));
 
     this.cargando = false;
+  }
+
+  get ultimaActualizacion(): Date | null {
+    const fechas = this.productos
+      .flatMap(p => p.combos)
+      .map(c => (c.updatedAt ? new Date(c.updatedAt).getTime() : 0));
+    const max = Math.max(0, ...fechas);
+    return max ? new Date(max) : null;
   }
 
   stockTotal(producto: Producto): number {
