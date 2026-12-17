@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SupabaseService } from '../../supabase.service';
 
+export type Idioma = 'es' | 'en';
+
 export interface Combo {
   id: number;
   sabores: string[];
@@ -37,14 +39,18 @@ export interface Producto {
 
         <!-- Header -->
         <header class="header">
-          <p class="eyebrow">Catálogo en vivo</p>
+          <div class="lang" role="group" aria-label="Idioma / Language">
+            <button type="button" [class.on]="lang === 'es'" (click)="setLang('es')">ES</button>
+            <button type="button" [class.on]="lang === 'en'" (click)="setLang('en')">EN</button>
+          </div>
+          <p class="eyebrow">{{ t.eyebrow }}</p>
           <div class="logo-wrap">
             <div class="logo">💨</div>
           </div>
           <h1>Stock Vapers</h1>
           <p class="updated" *ngIf="ultimaActualizacion">
             <span class="live-dot"></span>
-            Última actualización: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm' }}
+            {{ t.actualizado }}: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm' }}
           </p>
         </header>
 
@@ -57,7 +63,7 @@ export interface Producto {
           <input
             type="text"
             class="search-input"
-            placeholder="Buscar producto o sabor..."
+            [placeholder]="t.buscar"
             [(ngModel)]="busqueda"
           >
           <button class="search-clear" *ngIf="busqueda" (click)="busqueda = ''">✕</button>
@@ -71,18 +77,18 @@ export interface Producto {
             [class.chip-active]="filtroActivo === f.value"
             (click)="filtroActivo = f.value"
           >
-            <span class="chip-icon">{{ f.icon }}</span>{{ f.label }}
+            <span class="chip-icon">{{ f.icon }}</span>{{ f.value === 'all' ? t.todos : f.label }}
           </button>
         </div>
 
         </div>
 
         <!-- Contador -->
-        <p class="count">{{ productosFiltrados.length }} producto{{ productosFiltrados.length !== 1 ? 's' : '' }}</p>
+        <p class="count">{{ contador() }}</p>
 
         <!-- Cards -->
         <div class="grid">
-          <div class="card" *ngFor="let producto of productosFiltrados; trackBy: trackProducto">
+          <div class="card" [class.card-proximo]="!!llegada(producto)" *ngFor="let producto of productosFiltrados; trackBy: trackProducto">
 
             <!-- Imagen -->
             <div class="card-img" [style.background]="producto.color">
@@ -93,6 +99,11 @@ export interface Producto {
                    class="photo">
               <span *ngIf="!producto.imagen" class="emoji-big">{{ producto.emoji }}</span>
 
+              <!-- Cinta: stock que aún no ha llegado -->
+              <div class="ribbon" *ngIf="llegada(producto) as d">
+                📅 {{ t.disponibleDesde }} {{ fechaTexto(d) }}
+              </div>
+
               <!-- Stock total badge -->
               <div class="stock-badge"
                    [class.stock-ok]="stockTotal(producto) > 5"
@@ -100,7 +111,7 @@ export interface Producto {
                    [class.stock-out]="stockTotal(producto) === 0">
                 💨
                 <span class="stock-num">{{ stockTotal(producto) }}</span>
-                <span class="stock-lbl">uds. totales</span>
+                <span class="stock-lbl">{{ llegada(producto) ? t.udsPrevistas : t.udsTotales }}</span>
               </div>
             </div>
 
@@ -114,12 +125,12 @@ export interface Producto {
 
               <hr class="sep">
 
-              <p class="flavors-label">🌈 Combos disponibles</p>
+              <p class="flavors-label">🌈 {{ llegada(producto) ? t.combosLlegaran : t.combosDisp }}</p>
               <ul class="flavors">
                 <li *ngFor="let c of producto.combos; let i = index; trackBy: trackCombo"
                     [style.animation-delay]="(i * 50) + 'ms'">
                   <div class="combo-flavors">
-                    <span class="flavor-pill" *ngFor="let sabor of c.sabores">{{ sabor }}</span>
+                    <span class="flavor-pill" *ngFor="let sabor of c.sabores">{{ tr(sabor) }}</span>
                   </div>
                   <div class="combo-foot">
                     <div class="stock-wrap">
@@ -127,15 +138,15 @@ export interface Producto {
                             [class.stock-ok]="c.stock > 2"
                             [class.stock-warn]="c.stock === 2"
                             [class.stock-low]="c.stock === 1">
-                        {{ c.stock }} {{ c.stock === 1 ? 'ud.' : 'uds.' }}
+                        {{ c.stock }} {{ c.stock === 1 ? t.ud : t.uds }}
                       </span>
-                      <span class="ultimas" *ngIf="c.stock <= 2">¡Últimas!</span>
+                      <span class="ultimas" *ngIf="c.stock <= 2 && !llegada(producto)">{{ t.ultimas }}</span>
                     </div>
                     <a class="wa-btn"
                       [href]="pedirLink(producto, c)"
                       target="_blank"
                       rel="noopener">
-                      💬 Pedir
+                      💬 {{ t.pedir }}
                     </a>
                   </div>
                 </li>
@@ -161,25 +172,75 @@ export interface Producto {
         <!-- Error -->
         <div class="empty" *ngIf="!cargando && error && productos.length === 0">
           <span>⚠️</span>
-          <p>No hemos podido cargar el catálogo. Revisa tu conexión e inténtalo de nuevo.</p>
-          <button class="retry-btn" (click)="cargar()">Reintentar</button>
+          <p>{{ t.error }}</p>
+          <button class="retry-btn" (click)="cargar()">{{ t.reintentar }}</button>
         </div>
 
         <!-- Empty -->
         <div class="empty" *ngIf="!cargando && !error && productosFiltrados.length === 0">
           <span>🔍</span>
-          <p>No hay productos que coincidan con tu búsqueda</p>
+          <p>{{ t.vacio }}</p>
         </div>
 
         <!-- Aviso legal -->
         <p class="aviso">
-          🔞 Venta exclusiva a mayores de 18 años. Los productos con nicotina crean adicción.
+          🔞 {{ t.aviso }}
         </p>
 
       </div>
     </div>
   `,
   styles: [`
+    /* Selector de idioma */
+    .lang {
+      position: absolute;
+      top: 1rem;
+      right: 0;
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .lang button {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.55);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 0.3rem 0.7rem;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .lang button:hover { color: white; }
+    .lang button.on {
+      background: linear-gradient(135deg, var(--violet-deep), var(--magenta-deep));
+      color: white;
+    }
+
+    /* Producto que todavía no ha llegado */
+    .card-proximo { border-color: rgba(251,191,36,0.35); }
+    .ribbon {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      z-index: 2;
+      max-width: calc(100% - 2rem);
+      padding: 0.5rem 0.95rem;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #1a1205;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 18px rgba(249,115,22,0.45);
+    }
+
     .ultimas {
       margin-left: 0.4rem;
       font-family: var(--font-mono);
@@ -362,6 +423,7 @@ export interface Producto {
 
     /* ── Header ── */
     .header {
+      position: relative;
       text-align: center;
       padding: 2.5rem 0 1.5rem;
     }
@@ -465,6 +527,9 @@ export interface Producto {
       padding-bottom: 0.5rem;
       margin-bottom: 0.5rem;
       scrollbar-width: none;
+      padding-right: 2rem;
+      -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+      mask-image: linear-gradient(90deg, #000 88%, transparent);
     }
     .chips-scroll::-webkit-scrollbar { display: none; }
     .chip {
@@ -753,12 +818,138 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
 
   filtros = [
     { label: 'Todos',                       value: 'all',      icon: '📦' },
-    { label: 'ZOOY SISHA 50K SIN NICOTINA', value: '50k-ZOOY', icon: '💎' },
+    { label: 'ZOOY SISHA 50K',              value: '50k-ZOOY', icon: '💎' },
     { label: 'VapSolo 80K',                 value: '80k',      icon: '⚡' },
     { label: 'VapSolo 160K',                value: '160k',     icon: '👑' },
   ];
 
-  constructor(private supabaseService: SupabaseService) {}
+  lang: Idioma = 'es';
+
+  private readonly textos = {
+    es: {
+      eyebrow: 'Catálogo en vivo',
+      actualizado: 'Última actualización',
+      buscar: 'Buscar producto o sabor...',
+      todos: 'Todos',
+      udsTotales: 'uds. totales',
+      udsPrevistas: 'uds. previstas',
+      disponibleDesde: 'Disponible desde el',
+      combosDisp: 'Combos disponibles',
+      combosLlegaran: 'Combos que llegarán',
+      ud: 'ud.',
+      uds: 'uds.',
+      ultimas: '¡Últimas!',
+      pedir: 'Pedir',
+      error: 'No hemos podido cargar el catálogo. Revisa tu conexión e inténtalo de nuevo.',
+      reintentar: 'Reintentar',
+      vacio: 'No hay productos que coincidan con tu búsqueda',
+      aviso: 'Venta exclusiva a mayores de 18 años. Los productos con nicotina crean adicción.',
+      producto: 'producto',
+      productos: 'productos',
+    },
+    en: {
+      eyebrow: 'Live catalogue',
+      actualizado: 'Last updated',
+      buscar: 'Search product or flavour...',
+      todos: 'All',
+      udsTotales: 'units in stock',
+      udsPrevistas: 'units expected',
+      disponibleDesde: 'Available from',
+      combosDisp: 'Available combos',
+      combosLlegaran: 'Incoming combos',
+      ud: 'unit',
+      uds: 'units',
+      ultimas: 'Last ones!',
+      pedir: 'Order',
+      error: 'We could not load the catalogue. Check your connection and try again.',
+      reintentar: 'Try again',
+      vacio: 'No products match your search',
+      aviso: 'Sales to adults aged 18+ only. Nicotine products are addictive.',
+      producto: 'product',
+      productos: 'products',
+    },
+  };
+
+  get t() { return this.textos[this.lang]; }
+
+  /** Pares [español, inglés] para traducir los nombres de los sabores. */
+  private static readonly PARES: [string, string][] = [
+    ['Lima Limón', 'Lemon Lime'], ['Fresa Ice', 'Strawberry Ice'],
+    ['Frambuesa y Sandía', 'Raspberry Watermelon'], ['Cereza Fizzy', 'Fizzy Cherry'],
+    ['Sandía y Coco', 'Watermelon Coconut'], ['Cereza y Bayas', 'Cherry Berry'],
+    ['Arándano y Grosella', 'Blueberry Currant'], ['Mora y Frambuesa Roja', 'Blackberry Red Raspberry'],
+    ['Tarta de Queso', 'Cheesecake'], ['Lima y Maracuyá', 'Lime Passion Fruit'],
+    ['Cereza Cola', 'Cherry Cola'], ['Fresa y Sandía', 'Strawberry Watermelon'],
+    ['Pomelo Refrescante', 'Grapefruit Refresher'], ['Melocotón Jugoso Ice', 'Juicy Peach Ice'],
+    ['Fresa y Mango', 'Strawberry Mango'], ['Limonada Blue Razz', 'Blue Razz Lemonade'],
+    ['Helado de Vainilla', 'Vanilla Ice Cream'], ['Triple Frutos Rojos Ácidos', 'Sour Triple Berry'],
+    ['Vainilla Cola', 'Vanilla Cola'], ['Limón y Melocotón', 'Lemon Peach'],
+    ['Fresa, Frambuesa y Cereza Ice', 'Strawberry Raspberry Cherry Ice'], ['Uva Ice', 'Grape Ice'],
+    ['Frutos Rojos', 'Mixed Berry'], ['Frutos Rojos', 'Mixed Berries'],
+    ['Cereza y Limón', 'Cherry Lemon'], ['Fresa, Sandía y Chicle', 'Strawberry Watermelon Bubblegum'],
+    ['Fresa y Kiwi', 'Strawberry Kiwi'], ['Manzana y Melocotón', 'Apple Peach'],
+    ['Arándano y Sandía', 'Blueberry Watermelon'], ['Fruta del Dragón, Plátano y Cereza', 'Dragon Fruit Banana Cherry'],
+    ['Explosión de Uva', 'Grape Burst'], ['Lichi Ice', 'Lychee Ice'],
+    ['Kiwi, Maracuyá y Guayaba', 'Kiwi Passion Fruit Guava'], ['Melocotón y Frutos Rojos', 'Peach Berry'],
+    ['Limonada Rosa', 'Pink Lemonade'], ['Fresa y Plátano', 'Strawberry Banana'],
+    ['Sandía Ice', 'Watermelon Ice'], ['Black Ice, Fruta del Dragón y Fresa', 'Black Ice Dragon Fruit Strawberry'],
+    ['Cereza Blue Razz', 'Blue Razz Cherry'], ['Mango y Piña', 'Mango Pineapple'],
+    ['Mora y Menta', 'Blackberry Mint'], ['Sandía y Cereza', 'Watermelon Cherry'],
+    ['Té de Frutas Frescas', 'Fresh Fruit Tea'], ['Té Helado de Melocotón', 'Peach Iced Tea'],
+    ['Arándano Ice', 'Blueberry Ice'], ['Grosella Negra Ice', 'Black Currant Ice'],
+    ['Mango, Melocotón y Sandía', 'Mango Peach Watermelon'], ['Arándano y Frambuesa', 'Blueberry Raspberry'],
+    ['Arándano y Chicle', 'Blueberry Bubblegum'], ['Batido de Piña', 'Pineapple Shake'],
+    ['Sandía Bull', 'Watermelon Bull'], ['Melón Triple', 'Triple Melon'],
+    ['Fruta Tropical', 'Tropical Fruit'], ['Algodón de Azúcar', 'Cotton Candy'],
+    ['Menta Fresca', 'Fresh Mint'], ['Refresco de Bayas', 'Berry Soda'],
+    ['Melocotón, Mango y Piña', 'Peach Mango Pineapple'], ['Uva Sakura', 'Sakura Grape'],
+    ['Triple Frutos Rojos', 'Triple Berry'], ['Manzana Ácida Ice', 'Sour Apple Ice'],
+    ['Chicle de Maracuyá y Arándano Rojo', 'Passion Fruit Cranberry Gum'],
+    ['Fresa Red Bull Ice', 'Strawberry Red Bull Ice'], ['Ositos de Gominola', 'Gummy Bears'],
+    ['Maracuyá y Kiwi', 'Passion Fruit Kiwi'], ['Black Ice Pitaya y Fresa', 'Black Ice Pitaya Strawberry'],
+    ['Lima Menta', 'Lime Mint'],
+  ];
+
+  private readonly esAEn = new Map<string, string>();
+  private readonly enAEs = new Map<string, string>();
+
+  constructor(private supabaseService: SupabaseService) {
+    for (const [es, en] of VaperListPublicComponent.PARES) {
+      if (!this.esAEn.has(this.norm(es))) this.esAEn.set(this.norm(es), en);
+      if (!this.enAEs.has(this.norm(en))) this.enAEs.set(this.norm(en), es);
+    }
+    try {
+      const guardado = localStorage.getItem('lang');
+      if (guardado === 'es' || guardado === 'en') this.lang = guardado;
+      else if (!navigator.language.toLowerCase().startsWith('es')) this.lang = 'en';
+    } catch { /* sin almacenamiento: nos quedamos con el idioma por defecto */ }
+    document.documentElement.lang = this.lang;
+  }
+
+  setLang(l: Idioma): void {
+    this.lang = l;
+    try { localStorage.setItem('lang', l); } catch { /* ignorar */ }
+    document.documentElement.lang = l;
+  }
+
+  contador(): string {
+    const n = this.productosFiltrados.length;
+    return `${n} ${n === 1 ? this.t.producto : this.t.productos}`;
+  }
+
+  /** Minúsculas y sin tildes, para comparar y buscar. */
+  private norm(s: string): string {
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+
+  /** Traduce el nombre de un sabor (conservando sus emojis) al idioma pedido. */
+  tr(sabor: string, idioma: Idioma = this.lang): string {
+    const m = sabor.match(/^([^\p{L}]*)(.*)$/u);
+    if (!m) return sabor;
+    const mapa = idioma === 'es' ? this.enAEs : this.esAEn;
+    const res = mapa.get(this.norm(m[2]));
+    return res ? m[1] + res : sabor;
+  }
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -813,6 +1004,31 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     return max ? new Date(max) : null;
   }
 
+  /** Productos cuyo stock aún no ha llegado: tipo -> fecha de llegada (se oculta sola al pasar el día). */
+  private readonly llegadas: Record<string, Date> = {
+    '160k': new Date(2026, 11, 21), // lunes 21 de diciembre de 2026
+  };
+
+  llegada(p: Producto): Date | null {
+    const d = this.llegadas[p.tipo];
+    return d && Date.now() < d.getTime() ? d : null;
+  }
+
+  fechaTexto(d: Date): string {
+    const es = this.lang === 'es';
+    const dias = es
+      ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+      : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const meses = es
+      ? ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+         'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+      : ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+         'August', 'September', 'October', 'November', 'December'];
+    return es
+      ? `${dias[d.getDay()]} ${d.getDate()} de ${meses[d.getMonth()]}`
+      : `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
+  }
+
   trackProducto(_: number, p: Producto): number { return p.id; }
   trackCombo(_: number, c: Combo): number { return c.id; }
 
@@ -832,14 +1048,15 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     lista = lista.filter(p => p.tipo === this.filtroActivo);
   }
 
-  const q = this.busqueda.trim().toLowerCase();
+  const q = this.norm(this.busqueda);
 
   return lista
     .map(p => ({
       ...p,
       combos: p.combos.filter(c =>
         c.stock > 0 &&
-        (!q || p.nombre.toLowerCase().includes(q) || c.sabores.some(s => s.toLowerCase().includes(q)))
+        (!q || this.norm(p.nombre).includes(q) || c.sabores.some(s =>
+          this.norm(s).includes(q) || this.norm(this.tr(s, 'es')).includes(q) || this.norm(this.tr(s, 'en')).includes(q)))
       )
     }))
     .filter(p => p.combos.length > 0);
