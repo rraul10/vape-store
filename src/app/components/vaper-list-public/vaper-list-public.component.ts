@@ -755,6 +755,7 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     { label: 'Todos',                       value: 'all',      icon: '📦' },
     { label: 'ZOOY SISHA 50K SIN NICOTINA', value: '50k-ZOOY', icon: '💎' },
     { label: 'VapSolo 80K',                 value: '80k',      icon: '⚡' },
+    { label: 'VapSolo 160K',                value: '160k',     icon: '👑' },
   ];
 
   constructor(private supabaseService: SupabaseService) {}
