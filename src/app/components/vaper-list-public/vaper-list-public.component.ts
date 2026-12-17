@@ -608,7 +608,7 @@ export interface Producto {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      padding: 2rem;
+      padding: 1.1rem;
       filter: drop-shadow(0 8px 20px rgba(0,0,0,0.4));
       transition: transform 0.3s ease;
     }
@@ -818,9 +818,8 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
 
   filtros = [
     { label: 'Todos',                       value: 'all',      icon: '📦' },
-    { label: 'ZOOY SISHA 50K',              value: '50k-ZOOY', icon: '💎' },
-    { label: 'VapSolo 80K',                 value: '80k',      icon: '⚡' },
     { label: 'VapSolo 160K',                value: '160k',     icon: '👑' },
+    { label: 'ZOOY SISHA 50K',              value: '50k-ZOOY', icon: '💎' },
   ];
 
   lang: Idioma = 'es';
@@ -1029,6 +1028,14 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
       : `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
   }
 
+  /** Productos que van siempre arriba, en este orden (el resto sigue el orden de la base de datos). */
+  private readonly destacados = ['160k'];
+
+  private rango(p: Producto): number {
+    const i = this.destacados.indexOf(p.tipo);
+    return i === -1 ? this.destacados.length : i;
+  }
+
   trackProducto(_: number, p: Producto): number { return p.id; }
   trackCombo(_: number, c: Combo): number { return c.id; }
 
@@ -1059,6 +1066,7 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
           this.norm(s).includes(q) || this.norm(this.tr(s, 'es')).includes(q) || this.norm(this.tr(s, 'en')).includes(q)))
       )
     }))
-    .filter(p => p.combos.length > 0);
+    .filter(p => p.combos.length > 0)
+    .sort((a, b) => this.rango(a) - this.rango(b));
 }
 }
