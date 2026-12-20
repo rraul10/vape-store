@@ -100,8 +100,8 @@ export interface Producto {
               <span *ngIf="!producto.imagen" class="emoji-big">{{ producto.emoji }}</span>
 
               <!-- Cinta: stock que aún no ha llegado -->
-              <div class="ribbon" *ngIf="llegada(producto) as d">
-                📅 {{ t.disponibleDesde }} {{ fechaTexto(d) }}
+              <div class="ribbon" *ngIf="llegada(producto)">
+                ⏳ {{ t.proximamente }}
               </div>
 
               <!-- Stock total badge -->
@@ -819,6 +819,7 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
   filtros = [
     { label: 'Todos',                       value: 'all',      icon: '📦' },
     { label: 'VapSolo 160K',                value: '160k',     icon: '👑' },
+    { label: 'VapSolo 65K',                 value: '65k',      icon: '🌈' },
     { label: 'ZOOY SISHA 50K',              value: '50k-ZOOY', icon: '💎' },
   ];
 
@@ -832,7 +833,7 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
       todos: 'Todos',
       udsTotales: 'uds. totales',
       udsPrevistas: 'uds. previstas',
-      disponibleDesde: 'Disponible desde el',
+      proximamente: 'Próximamente',
       combosDisp: 'Combos disponibles',
       combosLlegaran: 'Combos que llegarán',
       ud: 'ud.',
@@ -853,7 +854,7 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
       todos: 'All',
       udsTotales: 'units in stock',
       udsPrevistas: 'units expected',
-      disponibleDesde: 'Available from',
+      proximamente: 'Coming soon',
       combosDisp: 'Available combos',
       combosLlegaran: 'Incoming combos',
       ud: 'unit',
@@ -906,7 +907,7 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     ['Chicle de Maracuyá y Arándano Rojo', 'Passion Fruit Cranberry Gum'],
     ['Fresa Red Bull Ice', 'Strawberry Red Bull Ice'], ['Ositos de Gominola', 'Gummy Bears'],
     ['Maracuyá y Kiwi', 'Passion Fruit Kiwi'], ['Black Ice Pitaya y Fresa', 'Black Ice Pitaya Strawberry'],
-    ['Lima Menta', 'Lime Mint'],
+    ['Lima Menta', 'Lime Mint'], ['Menta Ice', 'Mint Ice'],
   ];
 
   private readonly esAEn = new Map<string, string>();
@@ -1003,29 +1004,11 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     return max ? new Date(max) : null;
   }
 
-  /** Productos cuyo stock aún no ha llegado: tipo -> fecha de llegada (se oculta sola al pasar el día). */
-  private readonly llegadas: Record<string, Date> = {
-    '160k': new Date(2026, 11, 21), // lunes 21 de diciembre de 2026
-  };
+  /** Productos con la etiqueta «Próximamente». Cuando llegue el stock, quita su tipo de esta lista. */
+  private readonly proximos = ['160k'];
 
-  llegada(p: Producto): Date | null {
-    const d = this.llegadas[p.tipo];
-    return d && Date.now() < d.getTime() ? d : null;
-  }
-
-  fechaTexto(d: Date): string {
-    const es = this.lang === 'es';
-    const dias = es
-      ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
-      : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const meses = es
-      ? ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-         'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-      : ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-         'August', 'September', 'October', 'November', 'December'];
-    return es
-      ? `${dias[d.getDay()]} ${d.getDate()} de ${meses[d.getMonth()]}`
-      : `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
+  llegada(p: Producto): boolean {
+    return this.proximos.includes(p.tipo);
   }
 
   /** Productos que van siempre arriba, en este orden (el resto sigue el orden de la base de datos). */
