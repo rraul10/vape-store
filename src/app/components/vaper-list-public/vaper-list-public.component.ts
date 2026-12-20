@@ -91,7 +91,7 @@ export interface Producto {
           <div class="card" [class.card-proximo]="!!llegada(producto)" *ngFor="let producto of productosFiltrados; trackBy: trackProducto">
 
             <!-- Imagen -->
-            <div class="card-img" [style.background]="producto.color">
+            <div class="card-img" [class.card-img-full]="fotoCompleta(producto)" [style.background]="producto.color">
               <img *ngIf="producto.imagen"
                    [src]="producto.imagen"
                    [alt]="producto.nombre"
@@ -191,6 +191,20 @@ export interface Producto {
     </div>
   `,
   styles: [`
+    /* Foto a ancho completo (carteles con todos los sabores) */
+    .card-img.card-img-full { height: auto; display: block; }
+    .card-img-full .photo {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      object-fit: cover;
+      filter: none;
+    }
+    .card-img-full::after { display: none; }
+    .card-img-full .stock-badge { right: auto; left: 1rem; }
+
     /* Selector de idioma */
     .lang {
       position: absolute;
@@ -1019,6 +1033,13 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
     if (this.llegada(p)) return this.destacados.length + 1;
     const i = this.destacados.indexOf(p.tipo);
     return i === -1 ? this.destacados.length : i;
+  }
+
+  /** Productos cuya foto es un cartel entero y se muestra completa, sin recortar. */
+  private readonly fotosCompletas = ['65k'];
+
+  fotoCompleta(p: Producto): boolean {
+    return !!p.imagen && this.fotosCompletas.includes(p.tipo);
   }
 
   trackProducto(_: number, p: Producto): number { return p.id; }
