@@ -832,9 +832,9 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
 
   filtros = [
     { label: 'Todos',                       value: 'all',      icon: '📦' },
+    { label: 'VapSolo 160K',                value: '160k',     icon: '👑' },
     { label: 'VapSolo 65K',                 value: '65k',      icon: '🌈' },
     { label: 'ZOOY SISHA 50K',              value: '50k-ZOOY', icon: '💎' },
-    { label: 'VapSolo 160K',                value: '160k',     icon: '👑' },
   ];
 
   lang: Idioma = 'es';
@@ -1019,14 +1019,14 @@ export class VaperListPublicComponent implements OnInit, OnDestroy {
   }
 
   /** Productos con la etiqueta «Próximamente». Cuando llegue el stock, quita su tipo de esta lista. */
-  private readonly proximos = ['160k'];
+  private readonly proximos: string[] = [];
 
   llegada(p: Producto): boolean {
     return this.proximos.includes(p.tipo);
   }
 
   /** Productos que van siempre arriba, en este orden (el resto sigue el orden de la base de datos). */
-  private readonly destacados = ['65k'];
+  private readonly destacados = ['160k', '65k'];
 
   /** Orden: destacados, luego el resto, y al final los «Próximamente». */
   private rango(p: Producto): number {
